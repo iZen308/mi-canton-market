@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// Reglas de seguridad de Cloud Firestore para Mi Cantón Market (RNF-01).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
+    function activo() { return signedIn() && perfil().estado == 'activo'; }
+    function esAdmin() { return activo() && perfil().rol == 'administrador'; }
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Catálogos: lectura pública, escritura solo del administrador (RF-13).
+    match /categorias/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+    match /ubicaciones/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Usuarios: cada quien crea su perfil como comprador activo; el rol y el estado
+    // solo los cambia el administrador (RF-12).
+    match /usuarios/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.rol == 'comprador'
+        && request.resource.data.estado == 'activo';
+      allow update: if (signedIn() && request.auth.uid == uid && soloCambia(['nombre', 'apellidos', 'telefono']))
+        || esAdmin();
+      allow delete: if false;
+    }
+
+    // Emprendimientos: el dueño los registra como pendientes; el administrador los aprueba (RF-03).
+    match /emprendimientos/{id} {
+      allow read: if true;
+      allow create: if activo()
+        && request.resource.data.id_usuario == request.auth.uid
+        && request.resource.data.estado == 'pendiente';
+      allow update: if (activo() && resource.data.id_usuario == request.auth.uid
+          && soloCambia(['nombre', 'descripcion', 'telefono_contacto', 'id_ubicacion', 'logo_url']))
+        || esAdmin();
+      allow delete: if esAdmin();
+    }
+
+    // Productos: el emprendedor gestiona los suyos (RF-04). Cualquier usuario activo puede
+    // descontar existencias al comprar y actualizar el promedio de calificación.
+    match /productos/{id} {
+      allow read: if true;
+      allow create: if activo()
+        && (perfil().rol == 'emprendedor' || perfil().rol == 'administrador')
+        && request.resource.data.id_usuario == request.auth.uid
+        && request.resource.data.precio > 0
+        && request.resource.data.existencias >= 0;
+      allow update: if (activo() && resource.data.id_usuario == request.auth.uid
+          && request.resource.data.precio > 0 && request.resource.data.existencias >= 0)
+        || (activo() && soloCambia(['existencias', 'calificacion_prom', 'num_resenas']))
+        || esAdmin();
+      allow delete: if (activo() && resource.data.id_usuario == request.auth.uid) || esAdmin();
+    }
+
+    // Pedidos: los ve el comprador, el dueño del emprendimiento y el administrador (RF-07 a RF-09).
+    match /pedidos/{id} {
+      function puedeVer(p) {
+        return signedIn() && (p.id_comprador == request.auth.uid || p.id_duenio == request.auth.uid || esAdmin());
+      }
+      allow read: if puedeVer(resource.data);
+      allow create: if activo()
+        && request.resource.data.id_comprador == request.auth.uid
+        && request.resource.data.estado == 'pendiente';
+      allow update: if soloCambia(['estado']) && (
+        (activo() && resource.data.id_duenio == request.auth.uid)
+        || (activo() && resource.data.id_comprador == request.auth.uid
+            && resource.data.estado == 'pendiente' && request.resource.data.estado == 'cancelado')
+        || esAdmin());
+      allow delete: if false;
+
+      match /detalles/{detalle} {
+        allow read: if puedeVer(get(/databases/$(database)/documents/pedidos/$(id)).data);
+        allow create: if activo()
+          && get(/databases/$(database)/documents/pedidos/$(id)).data.id_comprador == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // Reseñas: una por usuario y producto (id = uid_producto); el administrador modera (RF-10, RF-12).
+    match /resenas/{id} {
+      allow read: if true;
+      allow create: if activo()
+        && request.resource.data.id_usuario == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.id_producto
+        && request.resource.data.calificacion >= 1
+        && request.resource.data.calificacion <= 5;
+      allow update: if false;
+      allow delete: if esAdmin();
+    }
+  }
+}
