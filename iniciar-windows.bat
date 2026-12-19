@@ -20,11 +20,11 @@ if errorlevel 1 (
 )
 
 for /f "tokens=*" %%v in ('node -v') do set NODEVER=%%v
-echo  Node.js detectado: %NODEVER%
+echo  Node.js detectado: %NODEVER% (se requiere 20.19 o superior)
 
-if not exist "node_modules" (
+if not exist "node_modules\.modules.yaml" (
   echo  Instalando dependencias por primera vez, esto puede tardar unos minutos...
-  call npm install
+  call npx --yes pnpm@10.34.10 install
   if errorlevel 1 (
     echo  [!] Fallo la instalacion de dependencias.
     pause
@@ -40,5 +40,5 @@ echo.
 echo  Abriendo http://localhost:5173 en su navegador...
 echo  Para detener la aplicacion cierre esta ventana o presione Ctrl+C.
 echo.
-call npm run start
+call npx --yes pnpm@10.34.10 start
 pause

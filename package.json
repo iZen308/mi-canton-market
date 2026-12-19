@@ -1,33 +1,42 @@
 {
   "name": "mi-canton-market",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Marketplace web para emprendedores cantonales de Costa Rica (React + Firebase)",
   "type": "module",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "vite",
     "start": "vite --open",
     "build": "vite build",
+    "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "deploy": "npm run build && firebase deploy"
+    "deploy": "vite build && npx firebase-tools deploy"
   },
   "dependencies": {
-    "firebase": "^10.14.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.6"
+    "bootstrap": "5.3.8",
+    "bootswatch": "5.3.8",
+    "firebase": "^13.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "sweetalert2": "^11.26.28"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.7.0",
-    "autoprefixer": "^10.7.1",
-    "jsdom": "^25.0.1",
-    "postcss": "^8.5.35",
-    "tailwindcss": "^3.4.19",
-    "vite": "^5.4.21",
-    "vitest": "^2.1.9"
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

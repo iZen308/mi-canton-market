@@ -1,23 +1,27 @@
-import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
-import Layout from './components/Layout.jsx';
-import Protegida from './components/Protegida.jsx';
-import Inicio from './pages/Inicio.jsx';
-import Catalogo from './pages/Catalogo.jsx';
-import DetalleProducto from './pages/DetalleProducto.jsx';
-import Emprendimientos from './pages/Emprendimientos.jsx';
-import PerfilEmprendimiento from './pages/PerfilEmprendimiento.jsx';
-import { Ingresar, Registro, Recuperar } from './pages/Autenticacion.jsx';
-import Carrito from './pages/Carrito.jsx';
-import MisPedidos from './pages/MisPedidos.jsx';
-import Perfil from './pages/Perfil.jsx';
-import PanelEmprendedor from './pages/PanelEmprendedor.jsx';
-import FormularioProducto from './pages/FormularioProducto.jsx';
-import Administracion from './pages/Administracion.jsx';
-import Acerca from './pages/Acerca.jsx';
-import NoEncontrado from './pages/NoEncontrado.jsx';
+import { useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { LoginPage } from "./features/auth/LoginPage";
+import { RegisterPage } from "./features/auth/RegisterPage";
+import { RecoverPage } from "./features/auth/RecoverPage";
+import { HomePage } from "./pages/HomePage";
+import { AboutPage } from "./pages/AboutPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { CatalogPage } from "./features/products/ui/CatalogPage";
+import { ProductDetailPage } from "./features/products/ui/ProductDetailPage";
+import { BusinessListPage, BusinessProfilePage } from "./features/businesses/ui/BusinessPages";
+import { CartPage } from "./features/orders/ui/CartPage";
+import { CheckoutPage } from "./features/orders/ui/CheckoutPage";
+import { MyOrdersPage } from "./features/orders/ui/MyOrdersPage";
+import { ProfilePage } from "./features/profile/ui/ProfilePage";
+import { MailboxPage } from "./features/mail/ui/MailboxPage";
+import { SellerPage } from "./features/seller/ui/SellerPage";
+import { AdminPage } from "./features/admin/ui/AdminPage";
+import { AppLayout } from "./components/AppLayout";
+import { PublicRoute } from "./app/PublicRoute";
+import { ProtectedRoute } from "./app/ProtectedRoute";
+import { RoleRoute } from "./app/RoleRoute";
 
-function AlCambiarRuta() {
+function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -25,33 +29,45 @@ function AlCambiarRuta() {
   return null;
 }
 
-export default function App() {
+export const App = () => {
   return (
     <>
-      <AlCambiarRuta />
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Inicio />} />
-          <Route path="catalogo" element={<Catalogo />} />
-          <Route path="producto/:id" element={<DetalleProducto />} />
-          <Route path="emprendimientos" element={<Emprendimientos />} />
-          <Route path="emprendimiento/:id" element={<PerfilEmprendimiento />} />
-          <Route path="ingresar" element={<Ingresar />} />
-          <Route path="registro" element={<Registro />} />
-          <Route path="recuperar" element={<Recuperar />} />
-          <Route path="carrito" element={<Carrito />} />
-          <Route path="acerca" element={<Acerca />} />
-          <Route path="mis-pedidos" element={<Protegida><MisPedidos /></Protegida>} />
-          <Route path="perfil" element={<Protegida><Perfil /></Protegida>} />
-          <Route path="panel" element={<Protegida><PanelEmprendedor /></Protegida>} />
-          <Route
-            path="panel/producto/:id"
-            element={<Protegida roles={['emprendedor', 'administrador']}><FormularioProducto /></Protegida>}
-          />
-          <Route path="admin" element={<Protegida roles={['administrador']}><Administracion /></Protegida>} />
-          <Route path="*" element={<NoEncontrado />} />
-        </Route>
-      </Routes>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<PublicRoute />}>
+            <Route path="/ingresar" element={<LoginPage />} />
+            <Route path="/registro" element={<RegisterPage />} />
+            <Route path="/recuperar" element={<RecoverPage />} />
+          </Route>
+
+          <Route element={<AppLayout />}>
+            {/* Tienda pública */}
+            <Route index element={<HomePage />} />
+            <Route path="/catalogo" element={<CatalogPage />} />
+            <Route path="/producto/:id" element={<ProductDetailPage />} />
+            <Route path="/emprendimientos" element={<BusinessListPage />} />
+            <Route path="/emprendimiento/:id" element={<BusinessProfilePage />} />
+            <Route path="/carrito" element={<CartPage />} />
+            <Route path="/acerca" element={<AboutPage />} />
+
+            {/* Requiere sesión */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/mis-pedidos" element={<MyOrdersPage />} />
+              <Route path="/perfil" element={<ProfilePage />} />
+              <Route path="/correos" element={<MailboxPage />} />
+              <Route path="/vender" element={<SellerPage />} />
+
+              <Route element={<RoleRoute roles={["administrador"]} />}>
+                <Route path="/admin" element={<AdminPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </>
   );
-}
+};

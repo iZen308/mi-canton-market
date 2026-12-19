@@ -16,11 +16,11 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "  Node.js detectado: $(node -v)"
+echo "  Node.js detectado: $(node -v) (se requiere 20.19 o superior)"
 
-if [ ! -d "node_modules" ]; then
+if [ ! -f "node_modules/.modules.yaml" ]; then
   echo "  Instalando dependencias por primera vez, esto puede tardar unos minutos..."
-  npm install || { echo "  [!] Falló la instalación de dependencias."; read -r -p "  Presione Enter para salir..."; exit 1; }
+  npx --yes pnpm@10.34.10 install || { echo "  [!] Falló la instalación de dependencias."; read -r -p "  Presione Enter para salir..."; exit 1; }
 fi
 
 if [ ! -f ".env" ]; then
@@ -31,4 +31,4 @@ echo ""
 echo "  Abriendo http://localhost:5173 en su navegador..."
 echo "  Para detener la aplicación presione Ctrl+C o cierre esta ventana."
 echo ""
-npm run start
+npx --yes pnpm@10.34.10 start

@@ -1,11 +1,11 @@
 {
   "indexes": [
     {
-      "collectionGroup": "pedidos",
+      "collectionGroup": "productos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "id_comprador", "order": "ASCENDING" },
-        { "fieldPath": "productos_ids", "arrayConfig": "CONTAINS" }
+        { "fieldPath": "id_usuario", "order": "ASCENDING" },
+        { "fieldPath": "fecha_actualizacion", "order": "DESCENDING" }
       ]
     }
   ],

@@ -1,31 +1,42 @@
-import { Link } from 'react-router-dom';
-import { formatCRC } from '../lib/format.js';
-import { useCart } from '../context/CartContext.jsx';
-import { Estrellas } from './ui.jsx';
+import { Link } from "react-router-dom";
+import { useCart } from "../contexts/CartContext";
+import { showSuccess } from "../lib/alert";
+import { formatCRC } from "../lib/format";
+import { SafeImage, Stars } from "./ui";
 
-export default function ProductCard({ producto }) {
-  const { agregar } = useCart();
-  const agotado = producto.existencias < 1;
+export function ProductCard({ product }) {
+  const { add } = useCart();
+  const agotado = product.existencias < 1;
+
   return (
-    <article className="tarjeta group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link to={`/producto/${producto.id}`} className="relative block aspect-[4/3] overflow-hidden bg-cafe-100">
-        {producto.imagen_url && (
-          <img src={producto.imagen_url} alt={producto.nombre} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
-        )}
-        <span className="chip absolute left-3 top-3 bg-white/90 text-cafe-700 shadow-sm">
-          📍 {producto.canton}
-        </span>
+    <article className="card h-100 border-0 shadow-sm product-card">
+      <Link to={`/producto/${product.id}`} className="position-relative d-block">
+        <SafeImage src={product.imagenes?.[0]} alt={product.nombre} className="card-img-top product-card-img" />
+        {product.canton && <span className="badge text-bg-light position-absolute top-0 start-0 m-2 shadow-sm">📍 {product.canton}</span>}
+        {agotado && <span className="badge text-bg-danger position-absolute top-0 end-0 m-2">Agotado</span>}
       </Link>
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-monte-600">{producto.emprendimiento_nombre}</p>
-        <Link to={`/producto/${producto.id}`} className="font-semibold text-cafe-800 hover:underline">
-          {producto.nombre}
+      <div className="card-body d-flex flex-column">
+        <div className="small text-primary fw-semibold text-uppercase">{product.emprendimiento_nombre}</div>
+        <Link to={`/producto/${product.id}`} className="h6 mb-1 text-decoration-none text-body stretched-link-none">
+          {product.nombre}
         </Link>
-        <Estrellas valor={producto.calificacion_prom} total={producto.num_resenas} />
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <span className="text-lg font-bold text-cafe-800">{formatCRC(producto.precio)}</span>
-          <button className="btn-primario btn-sm" disabled={agotado} onClick={() => agregar(producto)}>
-            {agotado ? 'Agotado' : 'Agregar'}
+        <Stars value={product.calificacion_prom} count={product.num_resenas} size="small" />
+        <div className="mt-1 d-flex flex-wrap gap-1">
+          {(product.etiquetas || []).slice(0, 3).map((e) => (
+            <span key={e} className="badge rounded-pill text-bg-light border">#{e}</span>
+          ))}
+        </div>
+        <div className="mt-auto pt-3 d-flex justify-content-between align-items-center">
+          <span className="fs-5 fw-bold">{formatCRC(product.precio)}</span>
+          <button
+            className="btn btn-primary btn-sm"
+            disabled={agotado}
+            onClick={() => {
+              add(product);
+              showSuccess("Agregado al carrito");
+            }}
+          >
+            Agregar
           </button>
         </div>
       </div>

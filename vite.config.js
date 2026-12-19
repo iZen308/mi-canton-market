@@ -1,23 +1,16 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
 
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, host: true },
-  preview: { port: 4173, host: true },
+  server: { port: 5173 },
   build: {
-    chunkSizeWarningLimit: 700,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
-        },
-      },
-    },
+    // Firebase y Bootstrap ocupan la mayor parte del paquete.
+    chunkSizeWarningLimit: 1400,
   },
   test: {
     environment: 'jsdom',
     globals: true,
   },
-});
+})

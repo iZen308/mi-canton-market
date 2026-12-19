@@ -1,6 +1,8 @@
 rules_version = '2';
 
-// Reglas de seguridad de Cloud Firestore para Mi Cantón Market (RNF-01).
+// Reglas de seguridad de Cloud Firestore para Mi Cantón Market.
+// Igual que en el lab-05, cada usuario solo ve y modifica lo que le pertenece;
+// además se controlan los roles comprador, emprendedor y administrador.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -8,11 +10,12 @@ service cloud.firestore {
     function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
     function activo() { return signedIn() && perfil().estado == 'activo'; }
     function esAdmin() { return activo() && perfil().rol == 'administrador'; }
+    function esVendedor() { return activo() && (perfil().rol == 'emprendedor' || perfil().rol == 'administrador'); }
     function soloCambia(campos) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
     }
 
-    // Catálogos: lectura pública, escritura solo del administrador (RF-13).
+    // Catálogos: lectura pública, escritura del administrador.
     match /categorias/{id} {
       allow read: if true;
       allow write: if esAdmin();
@@ -22,20 +25,20 @@ service cloud.firestore {
       allow write: if esAdmin();
     }
 
-    // Usuarios: cada quien crea su perfil como comprador activo; el rol y el estado
-    // solo los cambia el administrador (RF-12).
+    // Usuarios (RF 1): cada quien crea su perfil como comprador activo y edita sus datos
+    // y direcciones; el rol y el estado solo los cambia el administrador.
     match /usuarios/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.rol == 'comprador'
         && request.resource.data.estado == 'activo';
-      allow update: if (signedIn() && request.auth.uid == uid && soloCambia(['nombre', 'apellidos', 'telefono']))
+      allow update: if (signedIn() && request.auth.uid == uid && soloCambia(['nombre', 'apellidos', 'telefono', 'direcciones']))
         || esAdmin();
       allow delete: if false;
     }
 
-    // Emprendimientos: el dueño los registra como pendientes; el administrador los aprueba (RF-03)
-    // y puede crearlos al cargar los datos de ejemplo.
+    // Emprendimientos (RF 8c): el dueño los registra como pendientes; el administrador decide.
+    // Cualquier usuario activo puede actualizar el promedio de calificaciones (RF 7b).
     match /emprendimientos/{id} {
       allow read: if true;
       allow create: if (activo()
@@ -43,38 +46,42 @@ service cloud.firestore {
           && request.resource.data.estado == 'pendiente')
         || esAdmin();
       allow update: if (activo() && resource.data.id_usuario == request.auth.uid
-          && soloCambia(['nombre', 'descripcion', 'telefono_contacto', 'id_ubicacion', 'logo_url']))
+          && soloCambia(['nombre', 'descripcion', 'telefono_contacto', 'correo_contacto', 'id_ubicacion', 'logo_url']))
+        || (activo() && soloCambia(['calificacion_prom', 'num_resenas']))
         || esAdmin();
       allow delete: if esAdmin();
     }
 
-    // Productos: el emprendedor gestiona los suyos (RF-04). Cualquier usuario activo puede
-    // descontar existencias al comprar y actualizar el promedio de calificación.
+    // Productos (RF 2): el vendedor gestiona los suyos y los crea pendientes de aprobación;
+    // no puede aprobarlos él mismo. Al comprar se descuentan existencias y al reseñar
+    // se actualiza el promedio.
     match /productos/{id} {
       allow read: if true;
-      allow create: if (activo()
-          && (perfil().rol == 'emprendedor' || perfil().rol == 'administrador')
+      allow create: if (esVendedor()
           && request.resource.data.id_usuario == request.auth.uid
+          && request.resource.data.estado_aprobacion == 'pendiente'
           && request.resource.data.precio > 0
           && request.resource.data.existencias >= 0)
         || esAdmin();
       allow update: if (activo() && resource.data.id_usuario == request.auth.uid
+          && request.resource.data.estado_aprobacion == resource.data.estado_aprobacion
           && request.resource.data.precio > 0 && request.resource.data.existencias >= 0)
         || (activo() && soloCambia(['existencias', 'calificacion_prom', 'num_resenas']))
         || esAdmin();
       allow delete: if (activo() && resource.data.id_usuario == request.auth.uid) || esAdmin();
     }
 
-    // Pedidos: los ve el comprador, el dueño del emprendimiento y el administrador (RF-07 a RF-09).
+    // Pedidos (RF 5 y 6): los ven el comprador, el vendedor y el administrador.
     match /pedidos/{id} {
-      function puedeVer(p) {
+      function participa(p) {
         return signedIn() && (p.id_comprador == request.auth.uid || p.id_duenio == request.auth.uid || esAdmin());
       }
-      allow read: if puedeVer(resource.data);
+      allow read: if participa(resource.data);
       allow create: if activo()
         && request.resource.data.id_comprador == request.auth.uid
-        && request.resource.data.estado == 'pendiente';
-      allow update: if soloCambia(['estado']) && (
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.pago.estado == 'aprobado';
+      allow update: if soloCambia(['estado', 'historial', 'fecha_actualizacion']) && (
         (activo() && resource.data.id_duenio == request.auth.uid)
         || (activo() && resource.data.id_comprador == request.auth.uid
             && resource.data.estado == 'pendiente' && request.resource.data.estado == 'cancelado')
@@ -82,23 +89,50 @@ service cloud.firestore {
       allow delete: if false;
 
       match /detalles/{detalle} {
-        allow read: if puedeVer(get(/databases/$(database)/documents/pedidos/$(id)).data);
+        allow read: if participa(get(/databases/$(database)/documents/pedidos/$(id)).data);
         allow create: if activo()
-          && get(/databases/$(database)/documents/pedidos/$(id)).data.id_comprador == request.auth.uid;
+          && getAfter(/databases/$(database)/documents/pedidos/$(id)).data.id_comprador == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      // Chat del pedido (RF 6c): solo comprador y vendedor escriben, a su propio nombre.
+      match /mensajes/{mensaje} {
+        allow read: if participa(get(/databases/$(database)/documents/pedidos/$(id)).data);
+        allow create: if activo()
+          && request.resource.data.id_autor == request.auth.uid
+          && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 500
+          && participa(get(/databases/$(database)/documents/pedidos/$(id)).data);
         allow update, delete: if false;
       }
     }
 
-    // Reseñas: una por usuario y producto (id = uid_producto); el administrador modera (RF-10, RF-12).
+    // Reseñas (RF 7): una por usuario y objetivo (id = uid_objetivo); el administrador modera.
     match /resenas/{id} {
       allow read: if true;
-      allow create: if activo()
+      allow create, update: if activo()
         && request.resource.data.id_usuario == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.id_producto
         && request.resource.data.calificacion >= 1
         && request.resource.data.calificacion <= 5;
-      allow update: if false;
       allow delete: if esAdmin();
+    }
+    match /resenas_emprendimientos/{id} {
+      allow read: if true;
+      allow create, update: if activo()
+        && request.resource.data.id_usuario == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.id_emprendimiento
+        && request.resource.data.calificacion >= 1
+        && request.resource.data.calificacion <= 5;
+      allow delete: if esAdmin();
+    }
+
+    // Correos (RF 5c), formato de la extensión "Trigger Email from Firestore".
+    // Los crea quien compra; cada usuario lee solo los suyos.
+    match /mail/{id} {
+      allow read: if signedIn() && resource.data.id_usuario == request.auth.uid;
+      allow create: if activo() && request.resource.data.id_remitente == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }
