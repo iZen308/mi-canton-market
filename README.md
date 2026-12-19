@@ -126,9 +126,9 @@ src/
 ## Equipo
 
 - Edgar Ricardo Saenz Salazar
-- Gabriel Guzmán
-- [Integrante 3]
-- [Integrante 4]
-- [Integrante 5]
+- Gabriel Guzman Jimenez
+- Isaac Benavides Saborio
+- Jorshan Salazar Artavia
+- Santiago Cruz Lopez
 
 Profesor: Warner Carrillo Ramírez · ULACIT
