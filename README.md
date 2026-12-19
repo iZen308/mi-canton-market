@@ -97,7 +97,7 @@ La aplicación funciona de dos maneras, sin cambiar el código:
    ```
 
 7. Inicie la aplicación, cree su cuenta y, en la consola de Firestore, cambie el campo `rol` de su documento en la colección `usuarios` a `administrador`.
-8. Entre a **Administración > Categorías y ubicaciones** y pulse **Cargar categorías y ubicaciones de ejemplo**.
+8. Entre a **Administración > Categorías y ubicaciones** y pulse **Cargar datos de ejemplo**. Se crean las categorías, las ubicaciones, los emprendimientos y los productos del modo demo; si alguna escritura es rechazada, el mensaje indica cuál documento falló.
 
 ### Publicar en Firebase Hosting
 

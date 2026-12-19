@@ -190,16 +190,30 @@ function TabCatalogos() {
   });
   const [cat, setCat] = useState({ nombre: '', descripcion: '' });
   const [ubi, setUbi] = useState({ provincia: '', canton: '', distrito: '' });
+  const [carga, setCarga] = useState('');
 
   if (cats.cargando || ubis.cargando) return <Cargando />;
 
   return (
     <div className="space-y-4">
       <Aviso>{error}</Aviso>
+      <Aviso tipo="exito">{carga}</Aviso>
       {MODO === 'firebase' && cats.datos.length === 0 && (
         <Aviso tipo="info">
           El proyecto de Firebase está vacío.{' '}
-          <button className="font-semibold underline" onClick={() => ejecutar(() => api.seedCatalogos())}>Cargar categorías y ubicaciones de ejemplo</button>
+          <button
+            className="font-semibold underline"
+            onClick={() =>
+              ejecutar(async () => {
+                const r = await api.seedCatalogos();
+                setCarga(
+                  `Datos de ejemplo cargados: ${r.categorias} categorías, ${r.ubicaciones} ubicaciones, ${r.emprendimientos} emprendimientos y ${r.productos} productos.`,
+                );
+              })
+            }
+          >
+            Cargar datos de ejemplo (categorías, ubicaciones, emprendimientos y productos)
+          </button>
         </Aviso>
       )}
       <div className="grid gap-6 lg:grid-cols-2">

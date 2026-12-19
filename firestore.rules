@@ -34,12 +34,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Emprendimientos: el dueño los registra como pendientes; el administrador los aprueba (RF-03).
+    // Emprendimientos: el dueño los registra como pendientes; el administrador los aprueba (RF-03)
+    // y puede crearlos al cargar los datos de ejemplo.
     match /emprendimientos/{id} {
       allow read: if true;
-      allow create: if activo()
-        && request.resource.data.id_usuario == request.auth.uid
-        && request.resource.data.estado == 'pendiente';
+      allow create: if (activo()
+          && request.resource.data.id_usuario == request.auth.uid
+          && request.resource.data.estado == 'pendiente')
+        || esAdmin();
       allow update: if (activo() && resource.data.id_usuario == request.auth.uid
           && soloCambia(['nombre', 'descripcion', 'telefono_contacto', 'id_ubicacion', 'logo_url']))
         || esAdmin();
@@ -50,11 +52,12 @@ service cloud.firestore {
     // descontar existencias al comprar y actualizar el promedio de calificación.
     match /productos/{id} {
       allow read: if true;
-      allow create: if activo()
-        && (perfil().rol == 'emprendedor' || perfil().rol == 'administrador')
-        && request.resource.data.id_usuario == request.auth.uid
-        && request.resource.data.precio > 0
-        && request.resource.data.existencias >= 0;
+      allow create: if (activo()
+          && (perfil().rol == 'emprendedor' || perfil().rol == 'administrador')
+          && request.resource.data.id_usuario == request.auth.uid
+          && request.resource.data.precio > 0
+          && request.resource.data.existencias >= 0)
+        || esAdmin();
       allow update: if (activo() && resource.data.id_usuario == request.auth.uid
           && request.resource.data.precio > 0 && request.resource.data.existencias >= 0)
         || (activo() && soloCambia(['existencias', 'calificacion_prom', 'num_resenas']))
